@@ -1,12 +1,14 @@
 # PVDX comms test: the ground stack (gr-ccsds) against the flight OS (PVDXosV2).
 # See README.md. Run these from this folder.
 #
-#   make              build the ground stack (gr-ccsds/stack)
-#   make test         all ground tests: CFDP, SPP, flight vectors, offline runthrough
-#   make radio-test   GNU Radio loopback of the radio script (no hardware)
-#   make radio        start the HackRF radio script (leave it running)
-#   make ground       run the ground station against the board (start make radio first)
-#   make flight       build the flight image (needs the ARM toolchain, see PVDXosV2/README.md)
+#   make                 build the ground stack (gr-ccsds/stack)
+#   make test            all ground tests: CFDP, SPP, flight vectors, offline runthrough
+#   make radio-test      GNU Radio loopback of the radio script (no hardware)
+#   make radio           start the HackRF radio script (leave it running)
+#   make ground          full test against the board: link, uplink, image (start make radio first)
+#   make downlink-test   receive only: wait for a satellite beacon (start make radio first)
+#   make uplink-test     transmit only: send SYN bursts, check the satellite log (start make radio first)
+#   make flight          build the flight image (needs the ARM toolchain, see PVDXosV2/README.md)
 #   make clean
 
 GR := gr-ccsds
@@ -15,7 +17,7 @@ FLIGHT_OS := PVDXosV2
 FLIGHT := $(CURDIR)/$(FLIGHT_OS)/src
 PHOTOS ?= 1
 
-.PHONY: all test radio-test radio ground flight clean submodules
+.PHONY: all test radio-test radio ground downlink-test uplink-test flight clean submodules
 
 all: submodules
 	$(MAKE) -C $(GR)/stack FLIGHT=$(FLIGHT)
@@ -33,6 +35,12 @@ radio: submodules
 
 ground: all
 	cd $(GR)/stack && ./bin/pvdx_ground --photos $(PHOTOS) --out $(CURDIR)/ground_out
+
+downlink-test: all
+	cd $(GR)/stack && ./bin/pvdx_ground --mode downlink --out $(CURDIR)/ground_out
+
+uplink-test: all
+	cd $(GR)/stack && ./bin/pvdx_ground --mode uplink --out $(CURDIR)/ground_out
 
 flight: submodules
 	$(MAKE) -C $(FLIGHT_OS)

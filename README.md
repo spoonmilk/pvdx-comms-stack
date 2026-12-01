@@ -5,9 +5,7 @@ This repository runs the full PVDX communications test: the ground station again
 | Folder | Repository | Branch | Contents |
 |---|---|---|---|
 | `gr-ccsds/` | `BrownSpaceEngineering/gr-ccsds` | `pvdx-comms-stack` | Ground stack: CFDP, SPP, USLP, PUSP, the `pvdx_ground` program, and the HackRF radio script |
-| `PVDXosV2/` | `BrownSpaceEngineering/PVDXosV2` | `radio-task` | Flight OS: the satellite side, and the source of truth for every wire format |
-
-The design, the mismatches found between the two sides, and the open items are in `gr-ccsds/report.md`.
+| `PVDXosV2/` | `BrownSpaceEngineering/PVDXosV2` | `radio-task` | Flight OS |
 
 ## Get the code
 
@@ -15,12 +13,7 @@ Clone with the submodules:
 
 ```bash
 git clone --recurse-submodules <url of this repository>
-cd pvdx-comms-test
-```
-
-If you cloned without `--recurse-submodules`, run `git submodule update --init --recursive`.
-
-The submodule URLs use SSH (`git@github.com:...`). You need a GitHub SSH key with access to the BrownSpaceEngineering organization.
+cd pvdx-comms-test```
 
 ## Requirements
 
@@ -32,7 +25,7 @@ Ground side, on Linux:
 
 Flight side:
 
-- The ARM toolchain, SEGGER J-Link tools, and a PVDX board. Follow "Toolchain Installation" in `PVDXosV2/README.md`.
+- The ARM toolchain, SEGGER J-Link tools, and a PVDX board.
 
 ## Test without hardware
 
@@ -69,6 +62,26 @@ The ground station does these steps:
 3. It waits for the downlinked image.
 
 The ground station writes the image and its logs to `ground_out/`. To ask for more images, run `make ground PHOTOS=3`. To see every option, run `gr-ccsds/stack/bin/pvdx_ground --help`.
+
+### One direction at a time
+
+Test each direction alone before the full test. Each command needs the radio running (`make radio`) and the board running (section 1).
+
+| Command | Ground transmits | Ground receives | Passes when |
+|---|---|---|---|
+| `make downlink-test` | No | Yes | The ground decodes a satellite telemetry beacon |
+| `make uplink-test` | Yes | Not needed | The satellite RTT log shows the SYNs (see below) |
+
+`make downlink-test` waits up to 150 s. The satellite only sends beacons while it has no link: a 10 s burst about once a minute, on VC 2. Each burst repeats one frame, so USLP prints a "Frame loss detected" warning for each repeat. This warning is expected. To wait longer, run `gr-ccsds/stack/bin/pvdx_ground --mode downlink --listen <seconds>`.
+
+`make uplink-test` sends 20 PUSP SYN bursts, one a second. It does not wait for replies, so a ground receive problem cannot hide a transmit problem. In the satellite RTT log, look for these lines:
+
+- `Radio: SYN for a UHF pass` for the first SYN
+- `Radio: SYN in SYN_RECV, the ground restarted the link` for each SYN after it
+
+If the satellite is in the middle of a beacon burst, it misses the SYNs of those 10 s. This is expected.
+
+If both one-way tests pass but the full test fails, the problem is in PUSP turn changes or CFDP, not in the radio path.
 
 ### What success looks like
 
