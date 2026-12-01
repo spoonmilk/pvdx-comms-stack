@@ -1,0 +1,6 @@
+[submodule "gr-ccsds"]
+	path = gr-ccsds
+	url = git@github.com:BrownSpaceEngineering/gr-ccsds.git
+[submodule "PVDXosV2"]
+	path = PVDXosV2
+	url = git@github.com:BrownSpaceEngineering/PVDXosV2.git
