@@ -13,7 +13,8 @@ Clone with the submodules:
 
 ```bash
 git clone --recurse-submodules <url of this repository>
-cd pvdx-comms-test```
+cd pvdx-comms-test
+```
 
 ## Requirements
 
