@@ -92,7 +92,7 @@ If the satellite does not answer SYN, check these first:
 
 - The frequency: both sides use 437.765 MHz. To change the radio's frequency, run `python3 gr-ccsds/USLP/GNURadioFiles/pvdx_trx.py --freq <Hz>`.
 - The radio script's terminal: each batch of bursts prints a "sent" line.
-- The gains in `pvdx_trx.py --help`. The RX defaults come from the working flowgraphs in `gr-ccsds/USLP/GNURadioFiles/Files/`. The TX defaults are the HackRF minimum, for open-air tests. If the board does not hear the ground, raise `--tx-if-gain` first.
+- The gains in `pvdx_trx.py --help`. The RX RF amplifier is always off (`--rx-gain 0`; 14 would turn it on, and the HackRF input limit is -5 dBm). The other RX gains come from the working flowgraphs in `gr-ccsds/USLP/GNURadioFiles/Files/`. The TX defaults are the HackRF minimum, for open-air tests. If the board does not hear the ground, raise `--tx-if-gain` first.
 
 ## Open-air rules
 
