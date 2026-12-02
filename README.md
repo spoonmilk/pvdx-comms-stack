@@ -52,7 +52,7 @@ Steps 2 to 4 come from "Building and Running" in `PVDXosV2/README.md`. Read it f
 ### 2. Ground side
 
 1. Connect the HackRF and check it with `hackrf_info`.
-2. Start the radio and leave it running: `make radio`.
+2. Start the radio and leave it running: `make radio CALLSIGN=<your callsign>`. See "Open-air rules" below.
 3. In another terminal, run the ground station: `make ground`.
 
 The ground station does these steps:
@@ -92,7 +92,18 @@ If the satellite does not answer SYN, check these first:
 
 - The frequency: both sides use 437.765 MHz. To change the radio's frequency, run `python3 gr-ccsds/USLP/GNURadioFiles/pvdx_trx.py --freq <Hz>`.
 - The radio script's terminal: each batch of bursts prints a "sent" line.
-- The gains in `pvdx_trx.py --help`. The defaults come from the working flowgraphs in `gr-ccsds/USLP/GNURadioFiles/Files/`.
+- The gains in `pvdx_trx.py --help`. The RX defaults come from the working flowgraphs in `gr-ccsds/USLP/GNURadioFiles/Files/`. The TX defaults are the HackRF minimum, for open-air tests. If the board does not hear the ground, raise `--tx-if-gain` first.
+
+## Open-air rules
+
+These notes assume a US amateur license (47 CFR Part 97). The licensee must confirm them before the first open-air test.
+
+- A licensed control operator must be present whenever the HackRF or the board transmits.
+- Give the radio your callsign: `make radio CALLSIGN=<your callsign>`. The radio then sends the callsign in Morse code when it starts, at least every 9 minutes while it transmits, and when you stop it with Ctrl-C. Part 97 requires an ID at least every 10 minutes and at the end of each communication. Each Morse ID takes about 4 s at 20 words per minute, so a PUSP reply can be missed during it. PUSP sends again.
+- The board also transmits: its beacon goes out about once a minute with no ground command. On the ground, the board is not a space station, so it must identify too. The callsigns in its packets (`BSEBSE`, and `bsegnd` that it expects from the ground) are placeholders. See `gr-ccsds/report.md`.
+- The HackRF TX power is at its minimum by default. The RF amplifier is off and the TX VGA is at 0 dB (`pvdx_trx.py --tx-gain 0 --tx-if-gain 0`). The board's AT86RF215 is also at its minimum, `UHF_TX_POWER 0`, about -17 dBm at the chip, in `PVDXosV2/src/tasks/uhf_radio/uhf_radio_task.h`. Neither value is measured yet.
+- Put a 70 cm bandpass filter between the HackRF and the antenna. The HackRF has no output filter for its harmonics.
+- The signal is 50 kbaud and about 51 kHz wide (99% power), inside the 70 cm limits of 56 kbaud and 100 kHz.
 
 ## Known limits
 

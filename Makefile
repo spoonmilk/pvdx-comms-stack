@@ -4,7 +4,7 @@
 #   make                 build the ground stack (gr-ccsds/stack)
 #   make test            all ground tests: CFDP, SPP, flight vectors, offline runthrough
 #   make radio-test      GNU Radio loopback of the radio script (no hardware)
-#   make radio           start the HackRF radio script (leave it running)
+#   make radio           start the HackRF radio script (leave it running). CALLSIGN=<call> sends a CW ID
 #   make ground          full test against the board: link, uplink, image (start make radio first)
 #   make downlink-test   receive only: wait for a satellite beacon (start make radio first)
 #   make uplink-test     transmit only: send SYN bursts, check the satellite log (start make radio first)
@@ -16,6 +16,8 @@ FLIGHT_OS := PVDXosV2
 # The flight sources the flight-vector test compiles on the host
 FLIGHT := $(CURDIR)/$(FLIGHT_OS)/src
 PHOTOS ?= 1
+# Station callsign, sent in Morse when the radio starts, every 9 minutes while it transmits, and when it stops
+CALLSIGN ?=
 
 .PHONY: all test radio-test radio ground downlink-test uplink-test flight clean submodules
 
@@ -31,7 +33,7 @@ radio-test: submodules
 	$(MAKE) -C $(GR)/stack radio-test
 
 radio: submodules
-	python3 $(GR)/USLP/GNURadioFiles/pvdx_trx.py
+	python3 $(GR)/USLP/GNURadioFiles/pvdx_trx.py $(if $(CALLSIGN),--callsign $(CALLSIGN))
 
 ground: all
 	cd $(GR)/stack && ./bin/pvdx_ground --photos $(PHOTOS) --out $(CURDIR)/ground_out
