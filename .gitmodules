@@ -4,3 +4,7 @@
 [submodule "PVDXosV2"]
 	path = PVDXosV2
 	url = git@github.com:BrownSpaceEngineering/PVDXosV2.git
+[submodule "flatsat-hil"]
+	path = flatsat-hil
+	url = git@github.com:BrownSpaceEngineering/PVDX-flatsat-hil.git
+	branch = soak-radio

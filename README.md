@@ -6,6 +6,7 @@ Testing for full comms between PVDXOs and GS protocols
 |---|---|---|---|
 | `gr-ccsds/` | `BrownSpaceEngineering/gr-ccsds` | `pvdx-comms-stack` | Ground stack: CFDP, SPP, USLP, PUSP, `pvdx_ground` program, and HackRF radio script |
 | `PVDXosV2/` | `BrownSpaceEngineering/PVDXosV2` | `radio-task` | Flight OS |
+| `flatsat-hil/` | `BrownSpaceEngineering/PVDX-flatsat-hil` | `soak-radio` | Flatsat tester and hardware-in-the-loop code, used by the soak test |
 
 Clone and recurse submodules.
 
@@ -64,3 +65,14 @@ If the satellite is in the middle of a beacon burst, it misses the SYNs of those
 ## Don't be dumb
 
 If you transmit on open air, put in your callsign
+
+## Soak test
+
+`soak/` runs the flatsat for days with no resets: a simulated orbit through the flatsat-hil tester, monitors on
+everything the flatsat logs, and a ground pass over the HackRF in each pass window (`pvdx_trx.py` and `pvdx_ground`).
+See `soak/README.md`.
+
+```bash
+make soak-test                  # offline: the monitors, and the ground station against a simulated satellite
+make soak SOAK_ARGS="--hours 24"
+```
