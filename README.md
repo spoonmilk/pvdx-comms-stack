@@ -6,6 +6,7 @@ This repository runs the full PVDX communications test: the ground station again
 |---|---|---|---|
 | `gr-ccsds/` | `BrownSpaceEngineering/gr-ccsds` | `pvdx-comms-stack` | Ground stack: CFDP, SPP, USLP, PUSP, the `pvdx_ground` program, and the HackRF radio script |
 | `PVDXosV2/` | `BrownSpaceEngineering/PVDXosV2` | `radio-task` | Flight OS |
+| `flatsat-hil/` | `BrownSpaceEngineering/PVDX-flatsat-hil` | `soak-radio` | Flatsat tester and hardware-in-the-loop code, used by the soak test |
 
 ## Get the code
 
@@ -113,14 +114,25 @@ These are untested until the first radio test:
 - The flight CFDP `MAX_FILE_SIZE` is 4096 octets (a placeholder). An uplink with a display bitmap (`pvdx_ground --display`) is larger.
 - The callsigns are still placeholders, and three of them disagree. See `gr-ccsds/report.md`.
 
+## Soak test
+
+`soak/` runs the flatsat for days with no resets: a simulated orbit through the flatsat-hil tester, monitors on
+everything the flatsat logs, and a ground pass over the HackRF in each pass window (`pvdx_trx.py` and `pvdx_ground`).
+See `soak/README.md`.
+
+```bash
+make soak-test                  # offline: the monitors, and the ground station against a simulated satellite
+make soak SOAK_ARGS="--hours 24"
+```
+
 ## Update the submodules
 
 To move both submodules to the newest commit of their branches, run:
 
 ```bash
 git submodule update --remote --recursive
-git add gr-ccsds PVDXosV2
-git commit -m "Update gr-ccsds and PVDXosV2"
+git add gr-ccsds PVDXosV2 flatsat-hil
+git commit -m "Update the submodules"
 ```
 
 Then run `make test` again. If a flight wire format changed, the flight-vector test fails.

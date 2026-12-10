@@ -1,0 +1,81 @@
+# A 10-minute check of the soak setup: passes at 1 and 6 minutes (send_photo, then adcs_detumble). From bench.toml.
+
+[orbit]
+# A 95-minute low Earth orbit, eclipsed for the last 35%. Shorten period_s to cycle faster on the bench.
+period_s = 1200
+eclipse_fraction = 0.35
+temp_min_c = -10.0
+temp_max_c = 35.0
+
+[passes]
+# Ground passes: the ground station opens a link only inside them, and just listens (for beacons) in between.
+interval_s = 300
+pass_s = 240
+offset_s = 60
+
+[radio]
+# The HackRF ground station (soak/station.py): pvdx_trx.py and gr-ccsds's pvdx_ground (build it with make in the
+# repository root). Needs the cabled RF link through about 40 dB of attenuators (as for make ground). PVDX_ROOT is
+# this repository's PVDXosV2 unless set: it must be the checkout the flatsat's build came from.
+enabled = true
+callsign = "AC1VL"                           # The station callsign: every transmission carries it (pvdx_trx.py checks)
+tx_if_gain = 20                              # pvdx_trx.py --tx-if-gain: 20 through the flatsat's attenuators
+tx_samp_rate = 8e6                           # pvdx_trx.py --tx-samp-rate: 8 MS/s keeps the RX gap after a burst short
+trx_python = "python3"                       # An interpreter with GNU Radio and gr-osmosdr
+trx_pythonpath = "/opt/claudepod/gr-osmosdr-install/lib/python3.15/site-packages"                          # Added to PYTHONPATH for it, e.g. a separate gr-osmosdr install
+# trx_command = ["gr-ccsds/stack/bin/sat_sim"]  # Run this instead of pvdx_trx.py (sat_sim: a simulated satellite)
+ground = "gr-ccsds/stack/bin/pvdx_ground"    # Relative to the repository root
+restart_after_s = 30                         # Wait before restarting a radio process that exited or lost the HackRF
+# uplink_settle_s = 300                      # How long after a pass a command may take to show in telemetry (default:
+                                             # the link timeout plus three beacon periods)
+# silence_grace_s = 45                       # After transmit_off, how long after the pass beacons may still come
+                                             # (default: the link timeout plus a beacon burst plus 5 s)
+
+[radio.commands]
+# What each pass uplinks (soak/uplinks.py): SET_UNIX_TIME every pass, plus the next step of `rotation`. Leave out the
+# steps you don't want (an empty list uplinks only SET_UNIX_TIME); see soak/uplinks.py for what each one checks
+set_unix_time = true
+rotation = ["send_photo", "adcs_detumble"]
+toggle_device = "CAMERA_ID"                  # The device_id_t device_off and device_on toggle
+
+[environment]
+update_s = 10                                # How often the tester's inputs follow the orbit
+sunlit_photodiode_volts = [1.2, 0.9, 0.6, 0.3]
+eclipse_photodiode_volts = [0.0, 0.0, 0.0, 0.0]
+pvd_vocs = [0.9, 0.6, 0.3, 0.0]              # Real perovskite board cells (sunlit; 0 in eclipse)
+emulated_pixels = true                       # Light the emulated perovskite board's pixels while sunlit
+
+[capture]
+interval_s = 3600                            # Edge capture of the magnetorquer and burn lines
+seconds = 10
+
+[monitors]
+max_log_silence_s = 60
+reboot_grace_s = 120
+max_warnings_per_hour = 120
+min_battery_level = 0.2
+max_sweep_gap_s = 1200
+default_max_state_s = 600
+# Warnings expected on this bench (regexes). The S-band I2C and THERM inputs depend on the wiring; see hil/README.md.
+warning_allowlist = [
+    "fuel_gauge: no pack read",
+    # radio-task, every pass (EXPECTED_FAILURES.md 5): ADCS ignores the clock update in every ground packet
+    "adcs: operation \\d+ not implemented",
+    # The end of every pass: pvdx_ground leaves without closing the link, so the satellite times it out
+    "Radio: nothing from the ground for \\d+ ms",
+    "Radio: no reply in TRANS_TO_RX after \\d+ re-sends",
+    # The radio script's Morse ID (when it starts, every 9 minutes, when it stops) isn't a USLP frame
+    "Radio: dropping malformed USLP frame",
+]
+
+[monitors.max_state_s]
+# Longest stay in each state (names from src/states.h); others use default_max_state_s
+STATE_IDLE = 60
+STATE_PEROVSKITE_CAPTURE = 330
+
+[runner]
+summary_every_s = 300
+metrics_every_s = 60
+checkpoint_every_s = 60
+keep_log_lines = 20000                       # Flatsat log lines kept in memory (all are written to disk)
+reconnect_after_s = 120                      # Silence after which the J-Link sessions are reopened (never a reset)

@@ -8,6 +8,8 @@
 #   make ground          full test against the board: link, uplink, image (start make radio first)
 #   make downlink-test   receive only: wait for a satellite beacon (start make radio first)
 #   make uplink-test     transmit only: send SYN bursts, check the satellite log (start make radio first)
+#   make soak            start the flatsat soak test (soak/README.md); SOAK_ARGS="--hours 24" etc. go to soak/run.py
+#   make soak-test       the soak's offline tests: monitors, and the ground station against a simulated satellite
 #   make flight          build the flight image (needs the ARM toolchain, see PVDXosV2/README.md)
 #   make clean
 
@@ -19,7 +21,11 @@ PHOTOS ?= 1
 # Station callsign, sent in Morse when the radio starts, every 9 minutes while it transmits, and when it stops
 CALLSIGN ?=
 
-.PHONY: all test radio-test radio ground downlink-test uplink-test flight clean submodules
+# The Python with flatsat-hil/hil/requirements.txt installed (pytest, pylink-square, numpy)
+PYTHON ?= python3
+SOAK_ARGS ?=
+
+.PHONY: all test radio-test radio ground downlink-test uplink-test soak soak-test flight clean submodules
 
 all: submodules
 	$(MAKE) -C $(GR)/stack FLIGHT=$(FLIGHT)
@@ -43,6 +49,14 @@ downlink-test: all
 
 uplink-test: all
 	cd $(GR)/stack && ./bin/pvdx_ground --mode uplink --out $(CURDIR)/ground_out
+
+soak: all
+	@test -f flatsat-hil/hil/lib/tester.py || { echo "flatsat-hil missing. Run: git submodule update --init"; exit 1; }
+	cd soak && PYTHON=$(PYTHON) ./start.sh $(SOAK_ARGS)
+
+soak-test: all
+	$(MAKE) -C $(GR)/stack cli-test
+	$(PYTHON) -m pytest -q soak/tests
 
 flight: submodules
 	$(MAKE) -C $(FLIGHT_OS)
