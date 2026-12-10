@@ -74,7 +74,7 @@ log (`rtt-YYYYMMDD.log`), and from the ground station `beacons.jsonl`, `telemetr
 
 ## Known issues for a soak on `radio-task`
 
-- **Log volume.** A DEVBUILD logs at DEBUG, and the RTT buffer (2 KB, skip mode) drops lines when the reader falls
+- **Log volume.** A DEVBUILD logs at DEBUG, and the RTT buffer (16 KB, skip mode) drops lines when the reader falls
   behind, which the `log` monitor fails on. `radio-task` has no build-time override of `DEFAULT_LOG_LEVEL` (flatsat-hil's
   `soak-radio` PVDXos change added one): use a release-level log, or allowlist the drops, for a long run.
 - **Downlink CRC loss** on the cable (about 20% of long frames on 2026-12-06): passes finish through CFDP re-sends,
