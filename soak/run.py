@@ -11,7 +11,7 @@ The tester, J-Link and decoder code is flatsat-hil's (the flatsat-hil submodule,
 and builds uplinks with PVDXos's own sources: PVDX_ROOT defaults to this repository's PVDXosV2, the checkout the
 flatsat's build comes from.
 
-    python soak/run.py                       # new run with soak/config.toml
+    python soak/run.py                       # new run with soak/multiday_soak.toml
     python soak/run.py --resume runs/<id>    # carry on after the Mac or the runner restarted
     python soak/run.py --replay rtt.log      # run the monitors over a recorded log, offline
 
@@ -337,7 +337,7 @@ def replay(runner, path, tick_s=1.0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", default=os.path.join(HERE, "config.toml"))
+    parser.add_argument("--config", default=os.path.join(HERE, "multiday_soak.toml"))
     parser.add_argument("--run-dir", help="default: soak/runs/<UTC start time>")
     parser.add_argument("--resume", metavar="RUN_DIR", help="continue the run in RUN_DIR (its own config.toml)")
     parser.add_argument("--hours", type=float, help="stop after this long (default: until interrupted)")

@@ -1,4 +1,4 @@
-# Bench settings for a short soak (1 hour): a 20-minute orbit and a pass every 10 minutes. Copied from config.toml.
+# Bench settings for a short soak (1 hour): a 20-minute orbit and a pass every 10 minutes. Copied from multiday_soak.toml.
 
 [orbit]
 # A 95-minute low Earth orbit, eclipsed for the last 35%. Shorten period_s to cycle faster on the bench.

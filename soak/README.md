@@ -39,8 +39,18 @@ build's commit differs.
     python soak/run.py --replay rtt.log             # monitors over a recorded log, offline
     make soak-test                                  # offline tests (below)
 
-Settings are in `config.toml`, copied into the run directory when a run starts. For a short bench run, shorten
-`[orbit] period_s` and `[passes] interval_s` (for example 600 s), and set `[radio] enabled = true`. For an unattended
+Settings are TOML files here, picked with `--config` and copied into the run directory (as its `config.toml`) when a
+run starts:
+
+| Config | Run |
+|---|---|
+| `multiday_soak.toml` (the default) | The multi-day soak: a 95-minute orbit and every uplink command in turn |
+| `bench_1h.toml` | A one-hour bench run: a 20-minute orbit and a pass every 10 minutes |
+| `setup_check_10min.toml` | A 10-minute check of the setup: two passes (`send_photo`, then `adcs_detumble`) |
+| `downlink_demo_10min.toml` | A display bitmap, a photo of it and an IV sweep, downlinked: a pass every 150 s |
+
+For another short bench run, copy one and change `[orbit] period_s`, `[passes]` and `[radio.commands] rotation`.
+For an unattended
 run, edit `com.pvdx.flatsat-soak.plist` and load it with `launchctl`: it starts `start.sh` at login and restarts it if
 the runner crashes, and the run resumes from its checkpoint.
 

@@ -1,5 +1,5 @@
-# Downlink demo (about 10 minutes): a fun bitmap on the display, a photo of it and an IV sweep, downlinked. From bench.toml.
-# Bench settings for a short soak (1 hour): a 20-minute orbit and a pass every 10 minutes. Copied from config.toml.
+# Downlink demo (about 10 minutes): a fun bitmap on the display, a photo of it and an IV sweep, downlinked; a pass
+# every 150 s. From bench_1h.toml.
 
 [orbit]
 # A 95-minute low Earth orbit, eclipsed for the last 35%. Shorten period_s to cycle faster on the bench.

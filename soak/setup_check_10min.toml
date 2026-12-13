@@ -1,4 +1,4 @@
-# A 10-minute check of the soak setup: passes at 1 and 6 minutes (send_photo, then adcs_detumble). From bench.toml.
+# A 10-minute check of the soak setup: passes at 1 and 6 minutes (send_photo, then adcs_detumble). From bench_1h.toml.
 
 [orbit]
 # A 95-minute low Earth orbit, eclipsed for the last 35%. Shorten period_s to cycle faster on the bench.

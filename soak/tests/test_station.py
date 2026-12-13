@@ -92,7 +92,7 @@ def test_pass_report_from_pvdx_ground_json(tmp_path):
 def test_station_listens_and_runs_passes_against_the_simulated_satellite(tmp_path):
     if not ports_free():
         pytest.skip("UDP 5000/5001 in use (pvdx_trx.py running?)")
-    with open(os.path.join(HERE, "..", "config.toml"), "rb") as f:
+    with open(os.path.join(HERE, "..", "multiday_soak.toml"), "rb") as f:
         config = tomllib.load(f)
     beacon = telemetry_sample()
     config["radio"].update(enabled=True, restart_after_s=2, trx_command=[
@@ -151,7 +151,7 @@ def _report(start, done_t):
 
 def test_a_check_met_during_the_pass_counts():
     """SEND_PHOTO queues its file as soon as the file arrives, before the pass ends and its checks exist."""
-    with open(os.path.join(HERE, "..", "config.toml"), "rb") as f:
+    with open(os.path.join(HERE, "..", "multiday_soak.toml"), "rb") as f:
         config = tomllib.load(f)
     config["radio"]["commands"]["rotation"] = ["send_photo"]
     m, events = _uplink_monitor(config)
@@ -165,7 +165,7 @@ def test_a_check_met_during_the_pass_counts():
 
 def test_the_clock_check_allows_for_the_uplink_time():
     """The satellite sets its clock to SET_UNIX_TIME's value when the file arrives: behind by the uplink's time."""
-    with open(os.path.join(HERE, "..", "config.toml"), "rb") as f:
+    with open(os.path.join(HERE, "..", "multiday_soak.toml"), "rb") as f:
         config = tomllib.load(f)
     config["radio"]["commands"]["rotation"] = []
     c = ccsds.constants()

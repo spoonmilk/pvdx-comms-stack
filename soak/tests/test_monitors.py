@@ -18,7 +18,7 @@ import report  # noqa: E402
 import run  # noqa: E402
 import schedule  # noqa: E402
 
-with open(os.path.join(HERE, "..", "config.toml"), "rb") as f:
+with open(os.path.join(HERE, "..", "multiday_soak.toml"), "rb") as f:
     CONFIG = tomllib.load(f)
 STATES = firmware.state_ids()
 T0 = 1_800_000_000.0

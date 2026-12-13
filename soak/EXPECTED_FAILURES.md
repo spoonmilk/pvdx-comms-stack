@@ -11,7 +11,7 @@ callsign change. What that changes below:
 | 1 | Doesn't apply: the flatsat runs `radio-task`. |
 | 2 | **Fixed.** `radio-task` waits `UHF_TURNAROUND_MS` (750 ms) before replying, and `pvdx_trx.py` at 8 MS/s is receiving again about 0.5 s after it starts transmitting. On the cable on 2026-12-06 the link came up on the first SYN, the uplink finished, and a 18,738-octet photo came down whole. |
 | 3, 4 | Not re-checked on 0c3041d; `uplink_commands.c` still logs "command type %u not implemented yet" for ENABLE_DISABLE_DEVICE. |
-| 5 | Seen, as predicted: "adcs: operation 17 not implemented, ignoring" for every ground packet (dozens a pass), which alone crossed the 120-warnings-an-hour limit in a 10-minute run. Allowlisted in `config.toml`; the `uplink` monitor still warns once. |
+| 5 | Seen, as predicted: "adcs: operation 17 not implemented, ignoring" for every ground packet (dozens a pass), which alone crossed the 120-warnings-an-hour limit in a 10-minute run. Allowlisted in the configs; the `uplink` monitor still warns once. |
 | 6 | **Seen on hardware**: the board's Finished said delivery INCOMPLETE for an uplink it received and carried out. `pvdx_ground` now records the Finished's delivery code (`pass.json` `uplink.delivery`), and the station passes it to the `uplink` monitor, which warns once. |
 | 7 | **Verified on the cable**, with a new problem: about 20% of long downlink frames failed their CRC on 2026-12-06 (none on 2026-12-02 on the same cable). CFDP re-requests them, so passes finish, just slower: allow a few minutes per photo. Over the air the loss was 13-54%. The cause is not known. The 802.15.4g and RSC items don't apply: both sides send RAW frames with a CRC-32 FECF and no FEC. |
 
