@@ -37,6 +37,8 @@ sys.path.insert(0, os.path.join(REPO, "flatsat-hil", "hil", "lib"))
 # The PVDXos checkout the ground reads (hil/lib/paths.py): this repository's PVDXosV2 unless set
 os.environ.setdefault("PVDX_ROOT", os.path.join(REPO, "PVDXosV2"))
 
+FULL_SCALE_MAX_V = 3.59  # The tester takes full scales strictly below 3.6 V
+
 import models  # noqa: E402
 import monitors  # noqa: E402
 import paths  # noqa: E402
@@ -208,13 +210,14 @@ class Bench:
             self.tester = Tester(RttTransport(tester_serial))
             self.logic = LogicRecorder(self.tester)
             full_scale = self.tester.vdd() * models.VDD / self.flatsat.vdd()
-            if full_scale > 3.6:
-                # The tester refuses more than 3.6 V. A flatsat reading under 3.3 V on its probe (2.96 V on the bench
-                # on 2026-12-06) asks for more: cap it, which leaves the outputs a little low, rather than stop
+            if full_scale >= FULL_SCALE_MAX_V:
+                # The tester refuses 3.6 V and above (analog_out_set_full_scale(): 2.5 < v < 3.6). A flatsat reading
+                # under 3.3 V on its probe (2.96 V on the bench on 2026-12-06) asks for more: cap it, which leaves the
+                # outputs a little low, rather than stop
                 self.runner.emit(monitors.Event(time.time(), "warn", "runner",
-                                                f"tester full scale {full_scale:.3f} V capped at 3.6 V (flatsat "
-                                                f"{self.flatsat.vdd():.2f} V, tester {self.tester.vdd():.2f} V)"))
-                full_scale = 3.6
+                                                f"tester full scale {full_scale:.3f} V capped at {FULL_SCALE_MAX_V} V "
+                                                f"(flatsat {self.flatsat.vdd():.2f} V, tester {self.tester.vdd():.2f} V)"))
+                full_scale = FULL_SCALE_MAX_V
             self.tester.set_full_scale(full_scale)
             self.sunlit = None  # Re-send the whole environment
             self.tester.arm()
@@ -343,7 +346,7 @@ def main():
     args = parser.parse_args()
 
     if args.resume:
-        run_dir = args.resume
+        run_dir = os.path.abspath(args.resume)  # Absolute: the ground station runs its processes in subdirectories
         with open(os.path.join(run_dir, "state.json")) as f:
             state = json.load(f)
         config_path = os.path.join(run_dir, "config.toml")
@@ -354,7 +357,7 @@ def main():
             first = next((s for s, _ in report.read_rtt_log(args.replay) if s is not None), None)
             start = first if first is not None else start
         run_id = report.utc(time.time()).strftime("%Y%m%dT%H%M%SZ")
-        run_dir = args.run_dir or os.path.join(HERE, "runs", run_id)
+        run_dir = os.path.abspath(args.run_dir or os.path.join(HERE, "runs", run_id))  # As for --resume
         os.makedirs(run_dir, exist_ok=True)
         with open(args.config, "rb") as src, open(os.path.join(run_dir, "config.toml"), "wb") as dst:
             dst.write(src.read())  # The run keeps the settings it started with

@@ -67,6 +67,69 @@ def display_pattern(pass_number):
     return bytes(out)
 
 
+# A 5 x 7 font for fun_display(), one string per row ('#' lit)
+_FONT = {
+    "A": [" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+    "D": ["#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "],
+    "E": ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"],
+    "F": ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    "],
+    "H": ["#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+    "L": ["#    ", "#    ", "#    ", "#    ", "#    ", "#    ", "#####"],
+    "M": ["#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"],
+    "O": [" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
+    "P": ["#### ", "#   #", "#   #", "#### ", "#    ", "#    ", "#    "],
+    "R": ["#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"],
+    "T": ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "],
+    "V": ["#   #", "#   #", "#   #", "#   #", "#   #", " # # ", "  #  "],
+    "X": ["#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"],
+    "!": ["  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "     ", "  #  "],
+    " ": ["     "] * 7,
+}
+
+
+def fun_display():
+    """A 256 x 64, 4-bit image: a smiley face and HELLO EARTH / FROM PVDX!, with a few stars."""
+    width, height = 256, 64
+    px = [[0] * width for _ in range(height)]
+    # Smiley: a ring, two eyes and a smile
+    cx, cy, r = 32, 32, 27
+    for y in range(height):
+        for x in range(64):
+            d2 = (x - cx) ** 2 + (y - cy) ** 2
+            if (r - 3) ** 2 <= d2 <= r ** 2:
+                px[y][x] = 15
+            elif d2 < (r - 3) ** 2:
+                px[y][x] = 3  # A dim face
+            for ex in (cx - 9, cx + 9):
+                if (x - ex) ** 2 + (y - (cy - 7)) ** 2 <= 9:
+                    px[y][x] = 15
+            dm = (x - cx) ** 2 + (y - (cy + 2)) ** 2
+            if 13 ** 2 <= dm <= 16 ** 2 and y > cy + 6:
+                px[y][x] = 15
+    # Text, 2x scale
+    def text(s, x0, y0, level, scale=2):
+        for i, ch in enumerate(s):
+            for gy, row in enumerate(_FONT[ch]):
+                for gx, c in enumerate(row):
+                    if c == "#":
+                        for dy in range(scale):
+                            for dx in range(scale):
+                                px[y0 + gy * scale + dy][x0 + (i * 6 + gx) * scale + dx] = level
+    text("HELLO EARTH", 78, 8, 15)
+    text("FROM PVDX!", 84, 38, 10)
+    # Stars
+    for i in range(24):
+        x, y = 70 + (i * 73) % 184, (i * 29) % 64
+        if px[y][x] == 0:
+            px[y][x] = 6 + i % 10
+    out = bytearray()
+    for y in range(height):
+        for x in range(0, width, 2):
+            out.append((px[y][x] << 4) | px[y][x + 1])
+    assert len(out) == ccsds.constants()["UPLINK_DISPLAY_BITMAP_SIZE"]
+    return bytes(out)
+
+
 def _ignored_by_adcs(operation):
     """A regex for ADCS's log line when it doesn't implement an operation (radio-task's ADCS task)."""
     return rf"adcs: operation {ccsds.constants()[operation]} not implemented"
@@ -95,7 +158,9 @@ def _step(name, config, pass_number, now):
         return (uplink.transmit_on_off(True), {"name": "TRANSMIT_ON_OFF", "value": 1},
                 [{"what": "beacon", "label": "beacons after TRANSMIT_ON_OFF on"}])
     if name == "update_display":
-        return (uplink.update_display(display_pattern(pass_number)), {"name": "UPDATE_DISPLAY"},
+        fun = config.get("radio", {}).get("commands", {}).get("display") == "fun"
+        image = fun_display() if fun else display_pattern(pass_number)
+        return (uplink.update_display(image), {"name": "UPDATE_DISPLAY", "image": "fun" if fun else "gradient"},
                 [{"what": "log", "pattern": r"uplink: display image saved", "from_pass_start": True,
                   "label": "display image saved"}])
     if name == "take_iv_curve":
@@ -108,7 +173,7 @@ def _step(name, config, pass_number, now):
                 [{"what": "log", "pattern": r"uplink: (queued put of file|no IV curve in MRAM to send)",
                   "from_pass_start": True, "label": "IV curve queued for downlink (or none to send)"}])
     if name == "take_photo":
-        at = int(now) + PHOTO_DELAY_S
+        at = int(now) + int(config.get("radio", {}).get("commands", {}).get("photo_delay_s", PHOTO_DELAY_S))
         return (uplink.take_photo(at), {"name": "TAKE_PHOTO", "value": at},
                 [{"what": "log", "pattern": rf"uplink: photo override at {at}\b", "from_pass_start": True,
                   "label": "photo override set"}])
